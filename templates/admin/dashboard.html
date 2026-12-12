@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block heading %}Admin dashboard{% endblock %}
+{% block subheading %}{{ institute_name }} · {{ current_term }}{% endblock %}
+
+{% block content %}
+<section class="window-banner glass {{ 'open' if feedback_open else 'closed' }}">
+  <div>
+    <span class="status-dot {{ 'on' if feedback_open else 'off' }}"></span>
+    <strong>Feedback window is {{ 'OPEN' if feedback_open else 'CLOSED' }}</strong>
+    <span class="muted">· {{ summary.responses }} of {{ expected }} expected responses received for {{ current_term }}</span>
+  </div>
+  <form method="post" action="{{ url_for('admin.toggle_window') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ url_for('admin.dashboard') }}">
+    <button class="btn {{ 'btn-ghost' if feedback_open else 'btn-primary' }}">
+      {{ icon('lock' if feedback_open else 'unlock', 16) }} {{ 'Close window' if feedback_open else 'Open window' }}
+    </button>
+  </form>
+</section>
+
+<div class="stat-grid five">
+  {{ ui.stat('Students', counts.students, 'users', 'violet') }}
+  {{ ui.stat('Faculty', counts.faculty, 'user', 'cyan') }}
+  {{ ui.stat('Subjects', counts.subjects, 'book', 'pink') }}
+  {{ ui.stat('Responses', summary.responses, 'message', 'green', 0, '', 'this term') }}
+  {{ ui.stat('Average score', summary.score, 'star', 'amber', 2, '', summary.grade) }}
+</div>
+
+<div class="grid-3">
+  <section class="card glass span-2">
+    <h3 class="card-title">{{ icon('trend', 18) }} Submissions, last 14 days</h3>
+    <div class="chart line" style="height: 240px" data-chart="line" data-points='{{ daily|tojson }}'></div>
+  </section>
+  <section class="card glass center-card">
+    <h3 class="card-title">{{ icon('target', 18) }} Participation</h3>
+    {{ ui.ring(rate, 100, 'response rate', display=rate ~ '%', size=170, tone='ring-glow') }}
+    <p class="muted small">{{ summary.responses }} received · {{ expected - summary.responses if expected > summary.responses else 0 }} pending</p>
+  </section>
+</div>
+
+<div class="grid-3">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('layers', 18) }} Institute profile</h3>
+    {{ ui.radar([{'name': 'All subjects', 'values': summary.averages|criteria_values, 'color': '#7c5cff'}], 260) }}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('message', 18) }} Comment mood</h3>
+    <div class="chart donut" style="height: 260px" data-chart="donut"
+         data-segments='{{ [
+            {"label": "Positive", "value": summary.sentiment.Positive, "color": "#22c55e"},
+            {"label": "Neutral", "value": summary.sentiment.Neutral, "color": "#94a3b8"},
+            {"label": "Negative", "value": summary.sentiment.Negative, "color": "#ef4444"}]|tojson }}'></div>
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('zap', 18) }} Smart insights</h3>
+    {{ ui.insight_list(insights) }}
+  </section>
+</div>
+
+<div class="grid-3">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('award', 18) }} Top faculty <a class="card-link" href="{{ url_for('admin.reports') }}">All →</a></h3>
+    <ol class="leaderboard">
+      {% for f in leaders if f.score is not none %}
+        <li>
+          <span class="rank rank-{{ f.rank }}">{{ f.rank }}</span>
+          {{ ui.avatar(f.name, 'sm') }}
+          <a href="{{ url_for('admin.faculty_detail', faculty_id=f.faculty_id) }}" class="leader-name">
+            <strong>{{ f.name }}</strong><small>{{ f.department }} · {{ f.responses }} responses</small>
+          </a>
+          {% if f.delta is not none %}
+            <span class="delta {{ 'up' if f.delta >= 0 else 'down' }}">{{ '▲' if f.delta >= 0 else '▼' }}{{ f.delta|abs|fmt }}</span>
+          {% endif %}
+          {{ ui.score(f.score) }}
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('alert', 18) }} Needs attention</h3>
+    {% if attention %}
+      <ul class="attention">
+        {% for s in attention %}
+          <li>
+            <a href="{{ url_for('admin.subject_report', subject_id=s.subject_id) }}">
+              <span class="code-badge">{{ s.code }}</span> <strong>{{ s.name }}</strong>
+              <small>{{ s.faculty_name or 'Unassigned' }} · {{ s.responses }} responses</small>
+            </a>
+            {{ ui.score(s.score) }}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-mini">🎉 No subject is below 3.3 right now.</div>
+    {% endif %}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('clock', 18) }} Live feed <a class="card-link" href="{{ url_for('admin.feedback_list') }}">Explore →</a></h3>
+    <ul class="feed">
+      {% for r in recent %}
+        <li>
+          <span class="feed-dot {{ (r.sentiment_label or 'none')|lower }}"></span>
+          <div>
+            <p><span class="code-badge">{{ r.code }}</span> rated <strong>{{ r.score|fmt(1) }}</strong>
+              <span class="muted small">· {{ r.submitted_at|time_ago }}</span></p>
+            {% if r.comment %}<p class="muted small feed-comment">“{{ r.comment }}”</p>{% endif %}
+          </div>
+        </li>
+      {% else %}
+        <li class="muted">No feedback yet this term.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

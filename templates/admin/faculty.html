@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Faculty{% endblock %}
+{% block heading %}Faculty{% endblock %}
+{% block subheading %}{{ rows|length }} faculty members · scores shown for {{ current_term }}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <label class="search">{{ icon('search', 16) }}
+    <input type="search" placeholder="Search name, email, designation…" data-filter-table="#faculty-table">
+  </label>
+  <select class="select" data-filter-column="#faculty-table" data-column="2" aria-label="Filter by department">
+    <option value="">All departments</option>
+    {% for code in DEPARTMENTS %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+  </select>
+  <a class="btn btn-primary" href="{{ url_for('admin.add_faculty') }}">{{ icon('plus', 16) }} Add faculty</a>
+</div>
+
+<div class="card glass table-card">
+  <table class="table" id="faculty-table">
+    <thead>
+      <tr><th data-sort>Name</th><th data-sort>Email</th><th data-sort>Dept</th><th data-sort>Designation</th>
+          <th data-sort>Subjects</th><th data-sort>Responses</th><th data-sort>Score</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for f in rows %}
+        <tr>
+          <td><div class="cell-user">{{ ui.avatar(f.name, 'sm') }}<strong>{{ f.name }}</strong></div></td>
+          <td class="muted">{{ f.email }}</td>
+          <td>{{ f.department }}</td>
+          <td>{{ f.designation }}</td>
+          <td data-value="{{ f.subjects }}">{{ f.subjects }}</td>
+          <td data-value="{{ f.responses }}">{{ f.responses }}</td>
+          <td data-value="{{ f.score or 0 }}">{{ ui.score(f.score) }}</td>
+          <td class="actions">
+            <a class="icon-btn" href="{{ url_for('admin.faculty_detail', faculty_id=f.faculty_id) }}" title="View report">{{ icon('chart', 16) }}</a>
+            <a class="icon-btn" href="{{ url_for('admin.edit_faculty', faculty_id=f.faculty_id) }}" title="Edit">{{ icon('edit', 16) }}</a>
+            {{ ui.delete_button(url_for('admin.delete_faculty', faculty_id=f.faculty_id), f.name) }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="muted center">No faculty yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="no-results" hidden>No matching faculty.</p>
+</div>
+{% endblock %}

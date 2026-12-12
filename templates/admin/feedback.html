@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Feedback Explorer{% endblock %}
+{% block heading %}Feedback explorer{% endblock %}
+{% block subheading %}Every individual response (anonymous) · {{ total }} matching{% endblock %}
+
+{% block content %}
+<form method="get" class="card glass filter-card">
+  <label class="select-wrap"><span>Term</span>
+    <select name="term">{% for t in terms %}<option {% if t == term %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  </label>
+  <label class="select-wrap"><span>Department</span>
+    <select name="department"><option value="">All</option>
+      {% for code in DEPARTMENTS %}<option {% if args.department == code %}selected{% endif %}>{{ code }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="select-wrap"><span>Subject</span>
+    <select name="subject_id"><option value="">All</option>
+      {% for s in subject_list %}<option value="{{ s.subject_id }}" {% if args.subject_id == s.subject_id|string %}selected{% endif %}>{{ s.code }} · {{ s.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="select-wrap"><span>Faculty</span>
+    <select name="faculty_id"><option value="">All</option>
+      {% for f in faculty_list %}<option value="{{ f.faculty_id }}" {% if args.faculty_id == f.faculty_id|string %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="select-wrap"><span>Mood</span>
+    <select name="sentiment"><option value="">Any</option>
+      {% for m in ['Positive', 'Neutral', 'Negative'] %}<option {% if args.sentiment == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="select-wrap"><span>Min avg</span>
+    <select name="min_score"><option value="">Any</option>
+      {% for n in ['1', '2', '3', '4'] %}<option {% if args.min_score == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="select-wrap"><span>Max avg</span>
+    <select name="max_score"><option value="">Any</option>
+      {% for n in ['2', '3', '4', '5'] %}<option {% if args.max_score == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="comments_only" value="1" {% if args.comments_only == '1' %}checked{% endif %}> With comments only</label>
+  <div class="filter-actions">
+    <button class="btn btn-primary">{{ icon('search', 16) }} Apply</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.feedback_list') }}">Reset</a>
+    <a class="btn btn-ghost" href="{{ url_for('admin.export_csv', **args) }}">{{ icon('download', 16) }} CSV</a>
+  </div>
+</form>
+
+<div class="card glass table-card">
+  <div class="table-scroll">
+    <table class="table" id="feedback-table">
+      <thead>
+        <tr><th data-sort>#</th><th data-sort>Subject</th><th data-sort>Faculty</th>
+          {% for c in CRITERIA %}<th data-sort class="num" title="{{ c.label }}">{{ c.short[:5] }}</th>{% endfor %}
+          <th data-sort class="num">Avg</th><th>Comment</th><th data-sort>When</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="muted" data-value="{{ r.feedback_id }}">{{ r.feedback_id }}</td>
+            <td><span class="code-badge">{{ r.code }}</span></td>
+            <td class="nowrap">{{ r.faculty_name }}</td>
+            {% for c in CRITERIA %}<td class="num heat-cell" style="--heat: {{ r[c.key]|heat }}" data-value="{{ r[c.key] }}">{{ r[c.key] }}</td>{% endfor %}
+            <td class="num" data-value="{{ r.score }}">{{ ui.score(r.score) }}</td>
+            <td class="comment-cell">{% if r.comment %}{{ r.comment }} {{ ui.sentiment(r.sentiment_label) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="muted nowrap" data-value="{{ r.submitted_at }}">{{ r.submitted_at|time_ago }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="11" class="muted center">No feedback matches these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total > rows|length %}<p class="muted small center">Showing the latest {{ rows|length }} of {{ total }}. Use CSV export for everything.</p>{% endif %}
+</div>
+{% endblock %}

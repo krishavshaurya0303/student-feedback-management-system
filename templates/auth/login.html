@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block body_class %}login-page{% endblock %}
+
+{% block public %}
+<div class="blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<div class="login-shell">
+  <!-- Left: introduction -->
+  <section class="login-hero">
+    <a class="brand big" href="{{ url_for('auth.login') }}">
+      <span class="brand-logo">{{ icon('pulse', 26) }}</span>
+      <span><strong>{{ APP_NAME }}</strong><small>{{ APP_TAGLINE }}</small></span>
+    </a>
+    <h1>Take the <span class="gradient-text">pulse</span> of every classroom.</h1>
+    <p class="lead">Students rate their subjects in under a minute. Faculty see honest, anonymous
+      insights. Administrators get live analytics, not piles of paper forms.</p>
+
+    <div class="hero-stats">
+      <div><strong data-count="{{ stats.responses }}">{{ stats.responses }}</strong><span>responses collected</span></div>
+      <div><strong data-count="{{ stats.students }}">{{ stats.students }}</strong><span>students</span></div>
+      <div><strong data-count="{{ stats.faculty }}">{{ stats.faculty }}</strong><span>faculty members</span></div>
+    </div>
+
+    <ul class="hero-points">
+      <li>{{ icon('eyeoff', 16) }} Anonymous: faculty never see who wrote what</li>
+      <li>{{ icon('zap', 16) }} Live comment mood detection while you type</li>
+      <li>{{ icon('shield', 16) }} One response per subject per term, guaranteed</li>
+    </ul>
+    <p class="term-banner">
+      <span class="status-dot {{ 'on' if window_open else 'off' }}"></span>
+      {{ current_term }} feedback window is <strong>{{ 'open' if window_open else 'closed' }}</strong>
+    </p>
+  </section>
+
+  <!-- Right: the login card -->
+  <section class="login-card glass">
+    <h2>Sign in</h2>
+    <p class="muted">Choose who you are, then enter your credentials.</p>
+
+    <form method="post" class="login-form" id="login-form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="role-tabs" role="radiogroup" aria-label="Login as">
+        {% for value, label, icon_name in [('student', 'Student', 'book'), ('faculty', 'Faculty', 'user'), ('admin', 'Admin', 'shield')] %}
+          <label class="role-tab">
+            <input type="radio" name="role" value="{{ value }}" {% if role == value %}checked{% endif %}>
+            <span>{{ icon(icon_name, 16) }} {{ label }}</span>
+          </label>
+        {% endfor %}
+        <span class="role-slider"></span>
+      </div>
+
+      <label class="field">
+        <span class="field-label" id="identifier-label">Roll number</span>
+        <input type="text" name="identifier" id="identifier" value="{{ identifier }}" required autocomplete="username"
+               placeholder="e.g. 25CSE001">
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <span class="password-wrap">
+          <input type="password" name="password" id="password" required autocomplete="current-password" placeholder="••••••••">
+          <button type="button" class="peek" data-peek="#password" aria-label="Show password">show</button>
+        </span>
+      </label>
+
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in {{ icon('send', 16) }}</button>
+    </form>
+
+    <div class="demo-box">
+      <p>Demo accounts (click to fill)</p>
+      <div class="demo-chips">
+        <button type="button" class="demo-chip" data-demo="student|25CSE001|student123">🎓 Student</button>
+        <button type="button" class="demo-chip" data-demo="faculty|meera.iyer@college.edu|faculty123">👩‍🏫 Faculty</button>
+        <button type="button" class="demo-chip" data-demo="admin|admin|admin123">🛡️ Admin</button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Change the label/placeholder of the ID field when the role changes
+  (function () {
+    var form = document.getElementById("login-form");
+    var input = document.getElementById("identifier");
+    var label = document.getElementById("identifier-label");
+    var texts = {
+      student: ["Roll number", "e.g. 25CSE001"],
+      faculty: ["College email", "e.g. meera.iyer@college.edu"],
+      admin:   ["Username", "e.g. admin"]
+    };
+    function update() {
+      var role = form.querySelector("input[name=role]:checked").value;
+      label.textContent = texts[role][0];
+      input.placeholder = texts[role][1];
+      form.dataset.role = role;
+    }
+    form.addEventListener("change", update);
+    update();
+
+    // Demo buttons fill the form
+    document.querySelectorAll("[data-demo]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var parts = btn.dataset.demo.split("|");
+        form.querySelector("input[value=" + parts[0] + "]").checked = true;
+        update();
+        input.value = parts[1];
+        document.getElementById("password").value = parts[2];
+        form.querySelector("button[type=submit]").focus();
+      });
+    });
+  })();
+</script>
+{% endblock %}

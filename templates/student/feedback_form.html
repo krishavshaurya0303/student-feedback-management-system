@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Feedback · {{ subject.code }}{% endblock %}
+{% block heading %}Feedback for {{ subject.name }}{% endblock %}
+{% block subheading %}{{ subject.code }} · {{ current_term }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('student.dashboard') }}">{{ icon('back', 16) }} Back to dashboard</a>
+
+<form method="post" class="feedback-layout" id="feedback-form" novalidate
+      data-sentiment-url="{{ url_for('student.api_sentiment') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="feedback-main">
+    <div class="progress-sticky glass">
+      <div class="progress-info"><span id="answered">0</span> of {{ CRITERIA|length }} answered</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    {% for c in CRITERIA %}
+      <fieldset class="criterion glass {% if errors[c.key] %}has-error{% endif %}" style="--i: {{ loop.index }}">
+        <legend>
+          <span class="criterion-num">{{ loop.index }}</span>
+          <span><strong>{{ c.label }}</strong><small>{{ c.hint }}</small></span>
+        </legend>
+        <div class="rating-group" role="radiogroup" aria-label="{{ c.label }}">
+          {% for value in range(1, 6) %}
+            <label class="rating-option">
+              <input type="radio" name="{{ c.key }}" value="{{ value }}" required
+                     {% if form.get(c.key) == value|string %}checked{% endif %}>
+              <span class="rating-face">
+                <span class="emoji">{{ RATING_SCALE[value][1] }}</span>
+                <span class="rating-value">{{ value }}</span>
+                <span class="rating-text">{{ RATING_SCALE[value][0] }}</span>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {{ ui.field_error(errors, c.key) }}
+      </fieldset>
+    {% endfor %}
+
+    <div class="criterion glass {% if errors.comment %}has-error{% endif %}">
+      <legend>
+        <span class="criterion-num">{{ icon('message', 14) }}</span>
+        <span><strong>Comments &amp; suggestions <em class="muted">(optional)</em></strong>
+        <small>What is going well? What could be better? Be honest and respectful.</small></span>
+      </legend>
+      <textarea name="comment" id="comment" rows="4" maxlength="{{ max_comment }}"
+                placeholder="e.g. Explanations are very clear, but more practice problems would help.">{{ form.get('comment', '') }}</textarea>
+      <div class="comment-tools">
+        <span class="mood" id="mood" data-label="none">
+          <span class="mood-emoji">✍️</span><span class="mood-text">Start typing to see the detected mood…</span>
+        </span>
+        <span class="muted small"><span id="char-count">0</span>/{{ max_comment }}</span>
+      </div>
+      {{ ui.field_error(errors, 'comment') }}
+    </div>
+  </div>
+
+  <aside class="feedback-side">
+    <div class="glass side-card sticky">
+      <div class="faculty-line big">
+        {{ ui.avatar(subject.faculty_name) }}
+        <span><strong>{{ subject.faculty_name }}</strong><small>{{ subject.faculty_designation }}</small></span>
+      </div>
+      <div class="live-score">
+        {{ ui.ring(0, 5, 'your average', display='–', size=150, tone='ring-glow') }}
+        <p class="live-grade" id="live-grade">Rate all five areas</p>
+      </div>
+      <p class="anon-note">{{ icon('eyeoff', 15) }} Your name is never shown to the faculty member.</p>
+      <button class="btn btn-primary btn-block btn-lg" type="submit" id="submit-btn" disabled>
+        Submit feedback {{ icon('send', 16) }}
+      </button>
+      <p class="muted small center">You can submit only once for this subject this term.</p>
+    </div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/feedback.js') }}"></script>
+{% endblock %}

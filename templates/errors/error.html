@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }} {{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block body_class %}{% if not session.role %}login-page{% endif %}{% endblock %}
+
+{% block error_body %}
+<div class="error-page">
+  <div class="error-code gradient-text">{{ code }}</div>
+  <h2>{{ title }}</h2>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('auth.index') }}">{{ icon('home', 16) }} Go to my dashboard</a>
+</div>
+{% endblock %}
+
+{% block content %}{{ self.error_body() }}{% endblock %}
+{% block public %}<div class="blobs" aria-hidden="true"><span></span><span></span><span></span></div>{{ self.error_body() }}{% endblock %}

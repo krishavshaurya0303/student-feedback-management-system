@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Students{% endblock %}
+{% block heading %}Students{% endblock %}
+{% block subheading %}{{ rows|length }} registered · participation shown for {{ current_term }}{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <label class="search">{{ icon('search', 16) }}
+    <input type="search" placeholder="Search name, roll no, email…" data-filter-table="#students-table">
+  </label>
+  <select class="select" data-filter-column="#students-table" data-column="3" aria-label="Filter by department">
+    <option value="">All departments</option>
+    {% for code in DEPARTMENTS %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+  </select>
+  <a class="btn btn-primary" href="{{ url_for('admin.add_student') }}">{{ icon('plus', 16) }} Add student</a>
+</div>
+
+<div class="card glass table-card">
+  <table class="table" id="students-table">
+    <thead>
+      <tr>
+        <th data-sort>Student</th><th data-sort>Roll no</th><th data-sort>Email</th>
+        <th data-sort>Dept</th><th data-sort>Sem</th><th data-sort>Feedback given</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in rows %}
+        <tr>
+          <td><div class="cell-user">{{ ui.avatar(s.name, 'sm') }}<strong>{{ s.name }}</strong></div></td>
+          <td><code>{{ s.roll_no }}</code></td>
+          <td class="muted">{{ s.email }}</td>
+          <td>{{ s.department }}</td>
+          <td data-value="{{ s.semester }}">{{ s.semester }}</td>
+          <td data-value="{{ s.given / s.total if s.total else 0 }}">
+            <div class="mini-progress" title="{{ s.given }} of {{ s.total }}">
+              <div style="--w: {{ (s.given / s.total * 100) if s.total else 0 }}%"></div>
+            </div>
+            <span class="small muted">{{ s.given }}/{{ s.total }}</span>
+          </td>
+          <td class="actions">
+            <a class="icon-btn" href="{{ url_for('admin.edit_student', student_id=s.student_id) }}" title="Edit">{{ icon('edit', 16) }}</a>
+            {{ ui.delete_button(url_for('admin.delete_student', student_id=s.student_id), s.name) }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted center">No students yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="no-results" hidden>No matching students.</p>
+</div>
+{% endblock %}

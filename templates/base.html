@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%237c5cff'/><polyline points='20 12 16.5 12 14 18 10 6 7.5 12 4 12' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <!-- Apply the saved theme before the page is drawn (avoids a white flash) -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem("theme");
+      if (saved) document.documentElement.setAttribute("data-theme", saved);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+{% if session.role %}
+{# ------------------------------------------------ logged-in layout #}
+{% set endpoint = request.endpoint or '' %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('auth.index') }}">
+      <span class="brand-logo">{{ icon('pulse', 20) }}</span>
+      <span>
+        <strong>{{ APP_NAME }}</strong>
+        <small>Student Feedback System</small>
+      </span>
+    </a>
+
+    <nav class="nav">
+      {% macro nav_link(target, label, icon_name, match) %}
+        <a href="{{ url_for(target) }}" class="nav-link {% if endpoint.startswith(match) %}active{% endif %}">
+          {{ icon(icon_name) }}<span>{{ label }}</span>
+        </a>
+      {% endmacro %}
+
+      {% if session.role == 'student' %}
+        <p class="nav-title">Student</p>
+        {{ nav_link('student.dashboard', 'Dashboard', 'home', 'student.dashboard') }}
+        {{ nav_link('student.history', 'My Feedback', 'list', 'student.history') }}
+      {% elif session.role == 'faculty' %}
+        <p class="nav-title">Faculty</p>
+        {{ nav_link('faculty.dashboard', 'My Report', 'chart', 'faculty.dashboard') }}
+      {% else %}
+        <p class="nav-title">Overview</p>
+        {{ nav_link('admin.dashboard', 'Dashboard', 'home', 'admin.dashboard') }}
+        {{ nav_link('admin.reports', 'Reports', 'chart', 'admin.reports') }}
+        {{ nav_link('admin.feedback_list', 'Feedback Explorer', 'message', 'admin.feedback') }}
+        <p class="nav-title">Manage</p>
+        {{ nav_link('admin.students', 'Students', 'users', 'admin.students') }}
+        {{ nav_link('admin.faculty', 'Faculty', 'user', 'admin.faculty') }}
+        {{ nav_link('admin.subjects', 'Subjects', 'book', 'admin.subjects') }}
+        {{ nav_link('admin.settings', 'Settings', 'settings', 'admin.settings') }}
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="term-card">
+        <small>Current term</small>
+        <strong>{{ current_term }}</strong>
+        <span class="status-dot {{ 'on' if feedback_open else 'off' }}">
+          Feedback {{ 'open' if feedback_open else 'closed' }}
+        </span>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-close-sidebar></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" data-open-sidebar aria-label="Open menu">{{ icon('menu') }}</button>
+      <div class="topbar-title">
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p>{% block subheading %}{{ institute_name }}{% endblock %}</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="palette-trigger" data-open-palette title="Quick navigation">
+          {{ icon('search', 16) }}<span>Jump to…</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" data-theme-toggle aria-label="Switch theme" title="Switch light / dark">
+          <span class="theme-dark">{{ icon('moon') }}</span><span class="theme-light">{{ icon('sun') }}</span>
+        </button>
+        <div class="user-chip">
+          <span class="avatar" style="--c: {{ session.name|avatar_colour }}">{{ session.name|initials }}</span>
+          <span class="user-meta"><strong>{{ session.name }}</strong><small>{{ session.role|capitalize }}</small></span>
+        </div>
+        <a class="icon-btn" href="{{ url_for('auth.logout') }}" title="Log out" aria-label="Log out">{{ icon('logout') }}</a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">{{ APP_NAME }} · {{ APP_TAGLINE }} · Skill Lab Project</footer>
+  </div>
+</div>
+
+{# Ctrl+K command palette #}
+<div class="palette" id="palette" hidden>
+  <div class="palette-box">
+    <div class="palette-search">{{ icon('search') }}<input type="text" placeholder="Where do you want to go?" aria-label="Search pages"></div>
+    <ul class="palette-list"></ul>
+    <p class="palette-hint">↑ ↓ to move · Enter to open · Esc to close</p>
+  </div>
+</div>
+<script type="application/json" id="palette-data">{{ palette_items()|tojson }}</script>
+
+{% else %}
+{# ------------------------------------------------ public layout (login, errors) #}
+{% block public %}{% endblock %}
+{% endif %}
+
+{# Flash messages become toast notifications #}
+<div class="toast-stack" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}">
+        <span class="toast-icon">{{ icon({'success': 'check', 'error': 'alert', 'warning': 'alert'}.get(category, 'zap')) }}</span>
+        <span>{{ message }}</span>
+        <button class="toast-close" aria-label="Dismiss">{{ icon('x', 14) }}</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+{# Confirmation dialog used by every delete button #}
+<div class="modal" id="confirm-modal" hidden>
+  <div class="modal-box">
+    <div class="modal-icon">{{ icon('trash', 22) }}</div>
+    <h3>Are you sure?</h3>
+    <p class="modal-text"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-modal-cancel>Cancel</button>
+      <button class="btn btn-danger" data-modal-confirm>Yes, delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

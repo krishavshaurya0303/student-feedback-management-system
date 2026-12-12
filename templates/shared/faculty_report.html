@@ -1,0 +1,102 @@
+{# shared/faculty_report.html - one faculty member's report.
+   Included by faculty/dashboard.html AND admin/faculty_report.html #}
+{% import 'macros.html' as ui with context %}
+
+<div class="report-head glass">
+  <div class="faculty-line big">
+    {{ ui.avatar(faculty.name, 'lg') }}
+    <span>
+      <strong class="h2">{{ faculty.name }}</strong>
+      <small>{{ faculty.designation }} · {{ DEPARTMENTS[faculty.department] }}</small>
+    </span>
+  </div>
+  <div class="report-head-actions">
+    {{ ui.term_filter(terms, term) }}
+    <button class="btn btn-ghost" data-print>{{ icon('printer', 16) }} Print / PDF</button>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ ui.stat('Overall score', summary.score, 'star', 'violet', 2, ' / 5', summary.grade) }}
+  {{ ui.stat('Responses', summary.responses, 'users', 'cyan', 0, '', term) }}
+  {{ ui.stat('Positive comments', summary.positive_pct if summary.comments else none, 'message', 'green', 0, '%', summary.comments ~ ' written comments') }}
+  {% if previous and previous.score is not none and summary.score is not none %}
+    {% set delta = summary.score - previous.score %}
+    <div class="stat-card tone-{{ 'green' if delta >= 0 else 'red' }}">
+      <div class="stat-icon">{{ icon('trend', 20) }}</div>
+      <div>
+        <p class="stat-label">Since last term</p>
+        <p class="stat-value">{{ '▲' if delta >= 0 else '▼' }} {{ delta|abs|fmt }}</p>
+        <p class="stat-note">{{ previous_term }}: {{ previous.score|fmt }}</p>
+      </div>
+    </div>
+  {% else %}
+    {{ ui.stat('Since last term', none, 'trend', 'amber', 0, '', 'No earlier data') }}
+  {% endif %}
+</div>
+
+{% if summary.responses %}
+<div class="grid-2">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('target', 18) }} Strength profile</h3>
+    {{ ui.radar([
+        {'name': 'This faculty', 'values': summary.averages|criteria_values, 'color': '#7c5cff'},
+        {'name': faculty.department ~ ' average', 'values': department.averages|criteria_values, 'color': '#22d3ee'}
+      ]) }}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('zap', 18) }} Smart insights</h3>
+    {{ ui.insight_list(insights) }}
+    <h3 class="card-title mt">{{ icon('chart', 18) }} Criteria breakdown</h3>
+    {{ ui.criteria_bars(summary.averages, department.averages, faculty.department ~ ' average') }}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('book', 18) }} Subjects</h3>
+    <table class="table compact">
+      <thead><tr><th>Subject</th><th>Class</th><th>Responses</th><th>Score</th></tr></thead>
+      <tbody>
+        {% for s in subjects %}
+          <tr>
+            <td><span class="code-badge">{{ s.code }}</span> {{ s.name }}</td>
+            <td>{{ s.department }} · Sem {{ s.semester }}</td>
+            <td>{{ s.responses }} / {{ s.enrolled }}</td>
+            <td>{{ ui.score(s.score) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">No subjects assigned.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('chart', 18) }} Rating distribution</h3>
+    {{ ui.distribution(summary.distribution) }}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('message', 18) }} What students are saying <span class="badge">{{ comments|length }}</span></h3>
+    {{ ui.comment_feed(comments) }}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('grid', 18) }} Word cloud</h3>
+    {{ ui.cloud(words) }}
+    <h3 class="card-title mt">{{ icon('message', 18) }} Comment mood</h3>
+    <div class="chart donut" style="height: 220px" data-chart="donut"
+         data-segments='{{ [
+            {"label": "Positive", "value": summary.sentiment.Positive, "color": "#22c55e"},
+            {"label": "Neutral", "value": summary.sentiment.Neutral, "color": "#94a3b8"},
+            {"label": "Negative", "value": summary.sentiment.Negative, "color": "#ef4444"}]|tojson }}'></div>
+  </section>
+</div>
+{% else %}
+  <div class="empty glass">
+    <div class="empty-emoji">📭</div>
+    <h3>No feedback for {{ term }} yet</h3>
+    <p class="muted">Results will appear here as soon as students start submitting.</p>
+  </div>
+{% endif %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ faculty.name }} · Report{% endblock %}
+{% block heading %}Faculty report{% endblock %}
+{% block subheading %}{{ faculty.name }} · {{ term }}{% endblock %}
+
+{% block content %}
+  <a class="back-link" href="{{ url_for('admin.reports', term=term) }}">{{ icon('back', 16) }} Back to reports</a>
+  {% include 'shared/faculty_report.html' %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Faculty{% endblock %}
+{% block heading %}{{ 'Edit faculty member' if editing else 'Add a faculty member' }}{% endblock %}
+{% block subheading %}Faculty log in with their email to see their anonymous feedback{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.faculty') }}">{{ icon('back', 16) }} Back to faculty</a>
+<form method="post" class="card glass form-card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label class="field {% if errors.name %}has-error{% endif %}">
+      <span class="field-label">Full name</span>
+      <input name="name" value="{{ data.name or '' }}" required maxlength="60" placeholder="Dr. Anjali Rao">
+      {{ ui.field_error(errors, 'name') }}
+    </label>
+    <label class="field {% if errors.email %}has-error{% endif %}">
+      <span class="field-label">Email (used to log in)</span>
+      <input type="email" name="email" value="{{ data.email or '' }}" required maxlength="80" placeholder="anjali.rao@college.edu">
+      {{ ui.field_error(errors, 'email') }}
+    </label>
+    <label class="field {% if errors.department %}has-error{% endif %}">
+      <span class="field-label">Department</span>
+      <select name="department" required>
+        <option value="">Choose…</option>
+        {% for code, name in DEPARTMENTS.items() %}
+          <option value="{{ code }}" {% if data.department == code %}selected{% endif %}>{{ code }} · {{ name }}</option>
+        {% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'department') }}
+    </label>
+    <label class="field {% if errors.designation %}has-error{% endif %}">
+      <span class="field-label">Designation</span>
+      <select name="designation" required>
+        <option value="">Choose…</option>
+        {% for d in designations %}<option {% if data.designation == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'designation') }}
+    </label>
+    <label class="field {% if errors.password %}has-error{% endif %}">
+      <span class="field-label">Password {% if editing %}<em class="muted">(leave blank to keep current)</em>{% endif %}</span>
+      <input type="password" name="password" minlength="6" {% if not editing %}required{% endif %} placeholder="At least 6 characters">
+      {{ ui.field_error(errors, 'password') }}
+    </label>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.faculty') }}">Cancel</a>
+    <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if editing else 'Add faculty' }}</button>
+  </div>
+</form>
+{% endblock %}

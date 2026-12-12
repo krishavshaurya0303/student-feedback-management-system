@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Subject{% endblock %}
+{% block heading %}{{ 'Edit subject' if editing else 'Add a subject' }}{% endblock %}
+{% block subheading %}Students of the chosen department and semester will see this subject{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.subjects') }}">{{ icon('back', 16) }} Back to subjects</a>
+<form method="post" class="card glass form-card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label class="field {% if errors.code %}has-error{% endif %}">
+      <span class="field-label">Subject code</span>
+      <input name="code" value="{{ data.code or '' }}" required maxlength="10" placeholder="CS306">
+      {{ ui.field_error(errors, 'code') }}
+    </label>
+    <label class="field {% if errors.name %}has-error{% endif %}">
+      <span class="field-label">Subject name</span>
+      <input name="name" value="{{ data.name or '' }}" required maxlength="80" placeholder="Python Programming">
+      {{ ui.field_error(errors, 'name') }}
+    </label>
+    <label class="field {% if errors.department %}has-error{% endif %}">
+      <span class="field-label">Department</span>
+      <select name="department" required>
+        <option value="">Choose…</option>
+        {% for code, name in DEPARTMENTS.items() %}
+          <option value="{{ code }}" {% if data.department == code %}selected{% endif %}>{{ code }} · {{ name }}</option>
+        {% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'department') }}
+    </label>
+    <label class="field {% if errors.semester %}has-error{% endif %}">
+      <span class="field-label">Semester</span>
+      <select name="semester" required>
+        <option value="">Choose…</option>
+        {% for n in range(1, 9) %}<option value="{{ n }}" {% if data.semester|string == n|string %}selected{% endif %}>Semester {{ n }}</option>{% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'semester') }}
+    </label>
+    <label class="field span-2 {% if errors.faculty_id %}has-error{% endif %}">
+      <span class="field-label">Assigned faculty</span>
+      <select name="faculty_id">
+        <option value="">Not assigned yet</option>
+        {% for f in faculty_list %}
+          <option value="{{ f.faculty_id }}" {% if data.faculty_id|string == f.faculty_id|string %}selected{% endif %}>{{ f.name }} ({{ f.department }})</option>
+        {% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'faculty_id') }}
+      <span class="field-help">Old feedback stays linked to the faculty member who taught at that time.</span>
+    </label>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.subjects') }}">Cancel</a>
+    <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if editing else 'Add subject' }}</button>
+  </div>
+</form>
+{% endblock %}

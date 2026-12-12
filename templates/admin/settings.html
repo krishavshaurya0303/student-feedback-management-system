@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block subheading %}Feedback term and window{% endblock %}
+
+{% block content %}
+<form method="post" class="card glass form-card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label class="field span-2 {% if errors.institute_name %}has-error{% endif %}">
+      <span class="field-label">Institute name</span>
+      <input name="institute_name" value="{{ request.form.institute_name or institute_name }}" maxlength="80" required>
+      {{ ui.field_error(errors, 'institute_name') }}
+    </label>
+    <label class="field {% if errors.current_term %}has-error{% endif %}">
+      <span class="field-label">Current term</span>
+      <input name="current_term" value="{{ request.form.current_term or current_term }}" placeholder="2026-27 ODD" required>
+      {{ ui.field_error(errors, 'current_term') }}
+      <span class="field-help">Changing the term starts a fresh feedback round. Old results remain in Reports.</span>
+    </label>
+    <div class="field">
+      <span class="field-label">Feedback window</span>
+      <label class="switch">
+        <input type="checkbox" name="feedback_open" value="1" {% if feedback_open %}checked{% endif %}>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span class="switch-text">Students can submit feedback</span>
+      </label>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary">{{ icon('check', 16) }} Save settings</button>
+  </div>
+</form>
+
+<section class="card glass">
+  <h3 class="card-title">{{ icon('shield', 18) }} How data is protected</h3>
+  <ul class="plain-list">
+    <li>Passwords are stored only as salted hashes (Werkzeug <code>generate_password_hash</code>).</li>
+    <li>Every form carries a CSRF token; requests without it are rejected.</li>
+    <li>Reports never show student names; faculty see averages and comments only.</li>
+    <li>The database enforces one feedback per student, per subject, per term (<code>UNIQUE</code> constraint).</li>
+    <li>Records that already have feedback cannot be deleted, so reports always stay complete.</li>
+  </ul>
+</section>
+{% endblock %}

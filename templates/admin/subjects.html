@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Subjects{% endblock %}
+{% block heading %}Subjects{% endblock %}
+{% block subheading %}{{ rows|length }} subjects · assign faculty by editing a subject{% endblock %}
+
+{% block content %}
+<div class="toolbar">
+  <label class="search">{{ icon('search', 16) }}
+    <input type="search" placeholder="Search code, subject, faculty…" data-filter-table="#subjects-table">
+  </label>
+  <select class="select" data-filter-column="#subjects-table" data-column="2" aria-label="Filter by department">
+    <option value="">All departments</option>
+    {% for code in DEPARTMENTS %}<option value="{{ code }}">{{ code }}</option>{% endfor %}
+  </select>
+  <a class="btn btn-primary" href="{{ url_for('admin.add_subject') }}">{{ icon('plus', 16) }} Add subject</a>
+</div>
+
+<div class="card glass table-card">
+  <table class="table" id="subjects-table">
+    <thead>
+      <tr><th data-sort>Code</th><th data-sort>Subject</th><th data-sort>Dept</th><th data-sort>Sem</th>
+          <th data-sort>Faculty</th><th data-sort>Responses</th><th data-sort>Score</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for s in rows %}
+        <tr>
+          <td><span class="code-badge">{{ s.code }}</span></td>
+          <td><strong>{{ s.name }}</strong></td>
+          <td>{{ s.department }}</td>
+          <td data-value="{{ s.semester }}">{{ s.semester }}</td>
+          <td>
+            {% if s.faculty_name %}<div class="cell-user">{{ ui.avatar(s.faculty_name, 'sm') }}{{ s.faculty_name }}</div>
+            {% else %}<span class="chip chip-pending">Unassigned</span>{% endif %}
+          </td>
+          <td data-value="{{ s.responses }}">{{ s.responses }}</td>
+          <td data-value="{{ s.score or 0 }}">{{ ui.score(s.score) }}</td>
+          <td class="actions">
+            <a class="icon-btn" href="{{ url_for('admin.subject_report', subject_id=s.subject_id) }}" title="View report">{{ icon('chart', 16) }}</a>
+            <a class="icon-btn" href="{{ url_for('admin.edit_subject', subject_id=s.subject_id) }}" title="Edit / assign faculty">{{ icon('edit', 16) }}</a>
+            {{ ui.delete_button(url_for('admin.delete_subject', subject_id=s.subject_id), s.code ~ ' ' ~ s.name) }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="muted center">No subjects yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="no-results" hidden>No matching subjects.</p>
+</div>
+{% endblock %}

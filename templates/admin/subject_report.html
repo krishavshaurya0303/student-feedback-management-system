@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}{{ subject.code }} · Report{% endblock %}
+{% block heading %}{{ subject.code }} · {{ subject.name }}{% endblock %}
+{% block subheading %}{{ subject.department }} · Semester {{ subject.semester }} · {{ subject.faculty_name or 'Unassigned' }} · {{ term }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.reports', term=term) }}">{{ icon('back', 16) }} Back to reports</a>
+
+<div class="report-head glass">
+  <div>
+    <span class="eyebrow">Subject report</span>
+    <strong class="h2">{{ subject.name }}</strong>
+    <p class="muted">Taught by {{ subject.faculty_name or 'nobody yet' }}</p>
+  </div>
+  <div class="report-head-actions">
+    {{ ui.term_filter(terms, term) }}
+    <a class="btn btn-ghost" href="{{ url_for('admin.feedback_list', term=term, subject_id=subject.subject_id) }}">{{ icon('list', 16) }} Raw feedback</a>
+    <button class="btn btn-ghost" data-print>{{ icon('printer', 16) }} Print / PDF</button>
+  </div>
+</div>
+
+<div class="stat-grid">
+  {{ ui.stat('Overall score', summary.score, 'star', 'violet', 2, ' / 5', summary.grade) }}
+  {{ ui.stat('Responses', summary.responses, 'users', 'cyan', 0, ' / ' ~ enrolled, rate ~ '% response rate') }}
+  {{ ui.stat('Comments', summary.comments, 'message', 'pink') }}
+  {{ ui.stat('Positive mood', summary.positive_pct if summary.comments else none, 'zap', 'green', 0, '%') }}
+</div>
+
+{% if summary.responses %}
+<div class="grid-2">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('target', 18) }} Subject vs department</h3>
+    {{ ui.radar([
+        {'name': subject.code, 'values': summary.averages|criteria_values, 'color': '#7c5cff'},
+        {'name': subject.department ~ ' average', 'values': department.averages|criteria_values, 'color': '#22d3ee'}]) }}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('zap', 18) }} Smart insights</h3>
+    {{ ui.insight_list(insights) }}
+    <h3 class="card-title mt">{{ icon('chart', 18) }} Criteria breakdown</h3>
+    {{ ui.criteria_bars(summary.averages, department.averages, subject.department ~ ' average') }}
+  </section>
+</div>
+<div class="grid-2">
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('message', 18) }} Comments <span class="badge">{{ comments|length }}</span></h3>
+    {{ ui.comment_feed(comments) }}
+  </section>
+  <section class="card glass">
+    <h3 class="card-title">{{ icon('star', 18) }} Rating distribution</h3>
+    {{ ui.distribution(summary.distribution) }}
+    <h3 class="card-title mt">{{ icon('grid', 18) }} Word cloud</h3>
+    {{ ui.cloud(words) }}
+  </section>
+</div>
+{% else %}
+  <div class="empty glass"><div class="empty-emoji">📭</div><h3>No feedback for {{ term }} yet</h3></div>
+{% endif %}
+{% endblock %}

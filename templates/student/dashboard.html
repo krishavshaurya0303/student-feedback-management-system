@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Hello, {{ student.name.split()[0] }} 👋{% endblock %}
+{% block subheading %}{{ student.roll_no }} · {{ DEPARTMENTS[student.department] }} · Semester {{ student.semester }}{% endblock %}
+
+{% block content %}
+<section class="hero-card glass {% if done == total and total %}complete{% endif %}">
+  <div>
+    <span class="eyebrow">{{ current_term }} feedback</span>
+    {% if not total %}
+      <h2>No subjects are open for feedback yet.</h2>
+      <p class="muted">Your subjects have not been assigned to faculty members yet.</p>
+    {% elif done == total %}
+      <h2>All done, you legend! 🎉</h2>
+      <p class="muted">You have given feedback for every subject this term. Thank you for helping improve teaching.</p>
+    {% else %}
+      <h2>{{ total - done }} subject{{ 's' if total - done > 1 }} waiting for your feedback</h2>
+      <p class="muted">It takes about a minute per subject. Your responses are <strong>anonymous</strong>: faculty only see averages and comments, never your name.</p>
+    {% endif %}
+    {% if not feedback_open %}
+      <p class="notice notice-warning">{{ icon('lock', 16) }} The feedback window is closed right now. You can still view your history.</p>
+    {% endif %}
+  </div>
+  {{ ui.ring(done, total, 'completed', display=done ~ '/' ~ total, size=140, tone='ring-glow') }}
+</section>
+
+<h3 class="section-title">My subjects</h3>
+<div class="subject-grid">
+  {% for s in subjects %}
+    {% set given = s.feedback_id is not none %}
+    <article class="subject-card glass {% if given %}is-done{% endif %}" style="--i: {{ loop.index }}">
+      <div class="subject-top">
+        <span class="code-badge">{{ s.code }}</span>
+        {% if given %}
+          <span class="chip chip-positive">{{ icon('check', 14) }} Submitted</span>
+        {% elif s.faculty_id is none %}
+          <span class="chip chip-muted">Unassigned</span>
+        {% else %}
+          <span class="chip chip-pending">{{ icon('clock', 14) }} Pending</span>
+        {% endif %}
+      </div>
+      <h4>{{ s.name }}</h4>
+      <div class="faculty-line">
+        {% if s.faculty_name %}
+          {{ ui.avatar(s.faculty_name, 'sm') }}
+          <span><strong>{{ s.faculty_name }}</strong><small>{{ s.faculty_designation }}</small></span>
+        {% else %}
+          <span class="muted">Faculty not assigned yet</span>
+        {% endif %}
+      </div>
+      <div class="subject-foot">
+        {% if given %}
+          <span class="muted small">Your average: <strong>{{ s.my_score|fmt(1) }}</strong> · {{ s.submitted_at|time_ago }}</span>
+        {% elif s.faculty_id is not none and feedback_open %}
+          <a class="btn btn-primary btn-block" href="{{ url_for('student.give_feedback', subject_id=s.subject_id) }}">
+            Give feedback {{ icon('send', 15) }}
+          </a>
+        {% else %}
+          <button class="btn btn-ghost btn-block" disabled>Not available</button>
+        {% endif %}
+      </div>
+    </article>
+  {% else %}
+    <div class="empty glass">No subjects found for your department and semester.</div>
+  {% endfor %}
+</div>
+
+{% if celebrate %}<div id="celebrate" data-all-done="{{ 1 if done == total else 0 }}"></div>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/confetti.js') }}"></script>
+{% endblock %}

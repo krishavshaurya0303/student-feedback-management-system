@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as ui with context %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} Student{% endblock %}
+{% block heading %}{{ 'Edit student' if editing else 'Add a new student' }}{% endblock %}
+{% block subheading %}A student can give feedback for every subject of their department and semester{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.students') }}">{{ icon('back', 16) }} Back to students</a>
+<form method="post" class="card glass form-card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label class="field {% if errors.roll_no %}has-error{% endif %}">
+      <span class="field-label">Roll number</span>
+      <input name="roll_no" value="{{ data.roll_no or '' }}" required maxlength="15" placeholder="25CSE019">
+      {{ ui.field_error(errors, 'roll_no') }}
+    </label>
+    <label class="field {% if errors.name %}has-error{% endif %}">
+      <span class="field-label">Full name</span>
+      <input name="name" value="{{ data.name or '' }}" required maxlength="60" placeholder="Riya Patel">
+      {{ ui.field_error(errors, 'name') }}
+    </label>
+    <label class="field {% if errors.email %}has-error{% endif %}">
+      <span class="field-label">Email</span>
+      <input type="email" name="email" value="{{ data.email or '' }}" required maxlength="80" placeholder="riya@student.college.edu">
+      {{ ui.field_error(errors, 'email') }}
+    </label>
+    <label class="field {% if errors.department %}has-error{% endif %}">
+      <span class="field-label">Department</span>
+      <select name="department" required>
+        <option value="">Choose…</option>
+        {% for code, name in DEPARTMENTS.items() %}
+          <option value="{{ code }}" {% if data.department == code %}selected{% endif %}>{{ code }} · {{ name }}</option>
+        {% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'department') }}
+    </label>
+    <label class="field {% if errors.semester %}has-error{% endif %}">
+      <span class="field-label">Semester</span>
+      <select name="semester" required>
+        <option value="">Choose…</option>
+        {% for n in range(1, 9) %}<option value="{{ n }}" {% if data.semester|string == n|string %}selected{% endif %}>Semester {{ n }}</option>{% endfor %}
+      </select>
+      {{ ui.field_error(errors, 'semester') }}
+    </label>
+    <label class="field {% if errors.password %}has-error{% endif %}">
+      <span class="field-label">Password {% if editing %}<em class="muted">(leave blank to keep current)</em>{% endif %}</span>
+      <input type="password" name="password" minlength="6" {% if not editing %}required{% endif %} placeholder="At least 6 characters">
+      {{ ui.field_error(errors, 'password') }}
+    </label>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.students') }}">Cancel</a>
+    <button class="btn btn-primary">{{ icon('check', 16) }} {{ 'Save changes' if editing else 'Add student' }}</button>
+  </div>
+</form>
+{% endblock %}

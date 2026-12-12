@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}My Report{% endblock %}
+{% block heading %}My feedback report{% endblock %}
+{% block subheading %}Anonymous results from your students · {{ term }}{% endblock %}
+
+{% block content %}
+  {% include 'shared/faculty_report.html' %}
+{% endblock %}
